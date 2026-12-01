@@ -1,15 +1,10 @@
-
 #ifndef STACKS_TOKEN_HELPERS_H
 #define STACKS_TOKEN_HELPERS_H
 
-#include <iostream>
-
-using namespace std;
-
 const int MAX_SIZE = 256;
-const double LIMIT = 1e300;
+const double LIMIT = 1e300;   // used to detect overflow
 
-// Stack implementation
+// Stack implemented using an array
 template <typename T>
 class Stack {
 private:
@@ -19,17 +14,9 @@ private:
 public:
     Stack() : topIndex(-1) {}
 
-    bool isEmpty() const {
-        return topIndex == -1;
-    }
-
-    bool isFull() const {
-        return topIndex == MAX_SIZE - 1;
-    }
-
-    int size() const {
-        return topIndex + 1;
-    }
+    bool isEmpty() const { return topIndex == -1; }
+    bool isFull() const { return topIndex == MAX_SIZE - 1; }
+    int size() const { return topIndex + 1; }
 
     void push(const T& value) {
         if (isFull())
@@ -51,17 +38,12 @@ public:
 };
 
 // Token definitions
-enum TokenType {
-    NUMBER,
-    OPERATOR,
-    LEFT_PAREN,
-    RIGHT_PAREN
-};
+enum TokenType { NUMBER, OPERATOR, LEFT_PAREN, RIGHT_PAREN };
 
 struct Token {
     TokenType type;
-    double value;
-    char op;
+    double value;   // used when type == NUMBER
+    char op;        // used when type == OPERATOR ('~' means unary minus)
 };
 
 // Helper function declarations
@@ -75,7 +57,4 @@ double power(double a, double b);
 int precedence(char op);
 
 bool isRightAssociative(char op);
-
-int tokenize(const char* expr, Token tokens[]);
-
 #endif
