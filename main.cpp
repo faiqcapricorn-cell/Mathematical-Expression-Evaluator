@@ -1,3 +1,4 @@
+
 /*
  * Mathematical Expression Evaluator
  * ---------------------------------
@@ -19,6 +20,7 @@
 #include "stacks_token_helpers.h"
 #include "tokenizer.h"
 #include "converter.h"
+#include "history.h"
 
 using namespace std;
 
@@ -91,8 +93,13 @@ int main() {
     Token tokens[MAX_SIZE];
     Token postfix[MAX_SIZE];
 
+    // Calculation history
+    History history[MAX_HISTORY];
+    int historyCount = 0;
+
     while (true) {
-        cout << "Enter expression: ";
+        cout << "Enter expression (or type 'history' to view history): ";
+
         if (!cin.getline(line, MAX_SIZE)) {
             if (cin.eof()) break;
             cin.clear();
@@ -106,6 +113,13 @@ int main() {
             break;
         }
 
+        // Display calculation history
+        if (equals(line, "history")) {
+            displayHistory(history, historyCount);
+            cout << endl;
+            continue;
+        }
+
         try {
             int tokenCount = tokenize(line, tokens);
             if (tokenCount == 0)
@@ -116,11 +130,17 @@ int main() {
 
             cout << "Postfix : ";
             printPostfix(postfix, postfixCount);
-            cout << "Result  : " << result << endl << endl;
+            cout << "Result  : " << result << endl;
+
+            // Save successful calculation in history
+            addHistory(history, historyCount, line, result);
+
+            cout << endl;
         }
         catch (const char* message) {
             cout << "Error   : " << message << endl << endl;
         }
     }
+
     return 0;
 }
