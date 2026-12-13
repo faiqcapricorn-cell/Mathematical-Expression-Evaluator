@@ -2,18 +2,14 @@
 /*
  * Mathematical Expression Evaluator
  * ---------------------------------
- * Evaluates expressions such as:  3 + 4 * (2 - 1) ^ 2
+ * Evaluates mathematical expressions using:
+ * 1. Tokenization
+ * 2. Infix to Postfix Conversion
+ * 3. Postfix Evaluation
+ * 4. Expression Tree
+ * 5. Calculation History
  *
- * Steps:
- *   1. Tokenization          : text    -> tokens
- *   2. Infix to Postfix      : tokens  -> postfix tokens (Shunting-yard)
- *   3. Postfix Evaluation    : postfix -> final result
- *
- * Supports: + - * / ^  (with precedence and associativity), parentheses,
- *           decimals, unary minus, and error handling.
- * Data structure: Stack implemented with an array.
- * Only the <iostream> library is used.
- * Note: the exponent in '^' must be a whole number (e.g. 2 ^ 10, 2 ^ -1).
+ * Supports: + - * / ^, parentheses, decimals and unary minus.
  */
 
 #include <iostream>
@@ -21,6 +17,7 @@
 #include "tokenizer.h"
 #include "converter.h"
 #include "history.h"
+#include "expression_tree.h"
 
 using namespace std;
 
@@ -52,23 +49,24 @@ double evaluatePostfix(const Token postfix[], int count) {
                     if (b == 0) throw "Division by zero";
                     result = a / b;
                     break;
-                case '^':
-                    result = power(a, b);
-                    break;
+                case '^': result = power(a, b); break;
             }
+
             if (result > LIMIT || result < -LIMIT)
                 throw "Result too large";
+
             st.push(result);
         }
     }
 
     if (st.size() != 1)
         throw "Malformed expression";
+
     return st.pop();
 }
 
 // ---------------------------------------------------------------
-// Helper: display the postfix form
+// Helper: Display the postfix form
 // ---------------------------------------------------------------
 void printPostfix(const Token postfix[], int count) {
     for (int i = 0; i < count; i++) {
@@ -76,6 +74,25 @@ void printPostfix(const Token postfix[], int count) {
         else if (postfix[i].op == '~') cout << "neg ";
         else cout << postfix[i].op << ' ';
     }
+    cout << endl;
+}
+
+// ---------------------------------------------------------------
+// Step 4: Expression Tree Traversals
+// ---------------------------------------------------------------
+void displayExpressionTree(TreeNode* root) {
+    cout << "\nExpression Tree Traversals:" << endl;
+
+    cout << "Inorder   : ";
+    inorder(root);
+    cout << endl;
+
+    cout << "Preorder  : ";
+    preorder(root);
+    cout << endl;
+
+    cout << "Postorder : ";
+    postorder(root);
     cout << endl;
 }
 
@@ -108,6 +125,7 @@ int main() {
             continue;
         }
 
+        // Check exit command
         if (equals(line, "exit") || equals(line, "quit") || equals(line, "q")) {
             cout << "Goodbye!" << endl;
             break;
@@ -121,21 +139,37 @@ int main() {
         }
 
         try {
+            // Step 1: Convert input into tokens
             int tokenCount = tokenize(line, tokens);
             if (tokenCount == 0)
                 throw "Empty expression";
 
+            // Step 2: Convert infix expression into postfix
             int postfixCount = infixToPostfix(tokens, tokenCount, postfix);
+
+            // Step 3: Evaluate postfix expression
             double result = evaluatePostfix(postfix, postfixCount);
 
             cout << "Postfix : ";
             printPostfix(postfix, postfixCount);
             cout << "Result  : " << result << endl;
 
-            // Save successful calculation in history
+            // Step 4: Build expression tree from postfix
+            TreeNode* root = buildExpressionTree(postfix, postfixCount);
+
+            if (root == NULL)
+                throw "Unable to build expression tree";
+
+            // Display expression tree traversals
+            displayExpressionTree(root);
+
+            // Free dynamically allocated tree memory
+            deleteTree(root);
+
+            // Step 5: Save successful calculation in history
             addHistory(history, historyCount, line, result);
 
-            cout << endl;
+            cout << "\nCalculation saved in history." << endl << endl;
         }
         catch (const char* message) {
             cout << "Error   : " << message << endl << endl;
