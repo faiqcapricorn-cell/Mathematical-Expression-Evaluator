@@ -8,6 +8,7 @@
  * 3. Postfix Evaluation
  * 4. Expression Tree
  * 5. Calculation History
+ * 6. Sorting History
  *
  * Supports: + - * / ^, parentheses, decimals and unary minus.
  */
@@ -18,6 +19,7 @@
 #include "converter.h"
 #include "history.h"
 #include "expression_tree.h"
+#include "sorting.h"
 
 using namespace std;
 
@@ -26,10 +28,8 @@ using namespace std;
 // ---------------------------------------------------------------
 double evaluatePostfix(const Token postfix[], int count) {
     Stack<double> st;
-
     for (int i = 0; i < count; i++) {
         Token t = postfix[i];
-
         if (t.type == NUMBER) {
             st.push(t.value);
         }
@@ -40,7 +40,6 @@ double evaluatePostfix(const Token postfix[], int count) {
             double b = st.pop();
             double a = st.pop();
             double result = 0;
-
             switch (t.op) {
                 case '+': result = a + b; break;
                 case '-': result = a - b; break;
@@ -51,17 +50,13 @@ double evaluatePostfix(const Token postfix[], int count) {
                     break;
                 case '^': result = power(a, b); break;
             }
-
             if (result > LIMIT || result < -LIMIT)
                 throw "Result too large";
-
             st.push(result);
         }
     }
-
     if (st.size() != 1)
         throw "Malformed expression";
-
     return st.pop();
 }
 
@@ -82,15 +77,12 @@ void printPostfix(const Token postfix[], int count) {
 // ---------------------------------------------------------------
 void displayExpressionTree(TreeNode* root) {
     cout << "\nExpression Tree Traversals:" << endl;
-
     cout << "Inorder   : ";
     inorder(root);
     cout << endl;
-
     cout << "Preorder  : ";
     preorder(root);
     cout << endl;
-
     cout << "Postorder : ";
     postorder(root);
     cout << endl;
@@ -102,10 +94,10 @@ void displayExpressionTree(TreeNode* root) {
 int main() {
     cout << "=== Mathematical Expression Evaluator ===" << endl;
     cout << "Operators: + - * / ^   Parentheses: ( )" << endl;
-    cout << "Type 'exit' to quit." << endl << endl;
+    cout << "Type 'exit' to quit." << endl;
+    cout << "Commands: history, sort ascending, sort descending" << endl << endl;
 
     cout.precision(10);
-
     char line[MAX_SIZE];
     Token tokens[MAX_SIZE];
     Token postfix[MAX_SIZE];
@@ -115,8 +107,7 @@ int main() {
     int historyCount = 0;
 
     while (true) {
-        cout << "Enter expression (or type 'history' to view history): ";
-
+        cout << "Enter expression (or type a command): ";
         if (!cin.getline(line, MAX_SIZE)) {
             if (cin.eof()) break;
             cin.clear();
@@ -138,6 +129,34 @@ int main() {
             continue;
         }
 
+        // Sort history in ascending order
+        if (equals(line, "sort ascending")) {
+            if (historyCount == 0) {
+                cout << "History is empty. Nothing to sort." << endl << endl;
+            }
+            else {
+                sortHistoryAscending(history, historyCount);
+                cout << "\nHistory sorted in Ascending Order!" << endl;
+                displayHistory(history, historyCount);
+                cout << endl;
+            }
+            continue;
+        }
+
+        // Sort history in descending order
+        if (equals(line, "sort descending")) {
+            if (historyCount == 0) {
+                cout << "History is empty. Nothing to sort." << endl << endl;
+            }
+            else {
+                sortHistoryDescending(history, historyCount);
+                cout << "\nHistory sorted in Descending Order!" << endl;
+                displayHistory(history, historyCount);
+                cout << endl;
+            }
+            continue;
+        }
+
         try {
             // Step 1: Convert input into tokens
             int tokenCount = tokenize(line, tokens);
@@ -156,7 +175,6 @@ int main() {
 
             // Step 4: Build expression tree from postfix
             TreeNode* root = buildExpressionTree(postfix, postfixCount);
-
             if (root == NULL)
                 throw "Unable to build expression tree";
 
@@ -168,13 +186,11 @@ int main() {
 
             // Step 5: Save successful calculation in history
             addHistory(history, historyCount, line, result);
-
             cout << "\nCalculation saved in history." << endl << endl;
         }
         catch (const char* message) {
             cout << "Error   : " << message << endl << endl;
         }
     }
-
     return 0;
 }
